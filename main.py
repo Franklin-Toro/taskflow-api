@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from fastapi import FastAPI, Depends
-from  sqlalchemy.orm import Session
+from sqlalchemy.orm import Session
 import models
 from database import engine, SessionLocal
 
@@ -23,6 +23,11 @@ class TareaCreate(BaseModel):
     estado: str
     proyecto_id: int 
     usuario_asignado_id: int
+
+class ProyectoCreate(BaseModel):
+    nombre: str
+    descripcion: str
+    owner_id: int
 
 
 app = FastAPI()
@@ -53,7 +58,14 @@ def crear_tarea(tarea: TareaCreate, db: Session= Depends(get_db)):
     db.refresh(nueva_tarea)
     return nueva_tarea
 
-
-@app.get("/")
-def saludo_fastAPI():
-    return{"saludo":"Franklin"}
+@app.post("/proyectos")
+def crear_proyecto(proyecto: ProyectoCreate, db: Session= Depends(get_db)):
+    nuevo_proyecto = models.Proyecto(
+        nombre=proyecto.nombre,
+        descripcion = proyecto.descripcion,
+        owner_id = proyecto.owner_id
+    )
+    db.add(nuevo_proyecto)
+    db.commit()
+    db.refresh(nuevo_proyecto)
+    return nuevo_proyecto
