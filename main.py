@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 import models
 from database import engine, SessionLocal
@@ -69,3 +69,38 @@ def crear_proyecto(proyecto: ProyectoCreate, db: Session= Depends(get_db)):
     db.commit()
     db.refresh(nuevo_proyecto)
     return nuevo_proyecto
+
+@app.get("/usuarios")
+def listar_usuarios(db: Session = Depends(get_db)):
+    return db.query(models.Usuario).all()
+
+@app.get("/usuarios/{usuario_id}")
+def obtener_usuario(usuario_id: int, db: Session = Depends(get_db)):
+    usuario = db.query(models.Usuario).filter(models.Usuario.id == usuario_id).first()
+    if usuario is None:
+        raise HTTPException(status_code=404, detail="Usuario no Encontrado")
+    return usuario
+
+@app.get("/tareas")
+def listar_tareas(db: Session = Depends(get_db)):
+    return db.query(models.Tarea).all()
+
+@app.get("/tareas/{tarea_id}")
+def obtener_tarea(tarea_id: int,db: Session = Depends(get_db)):
+    tarea = db.query(models.Tarea).filter(models.Tarea.id == tarea_id).first()
+    if tarea is None:
+        raise HTTPException(status_code=404, detail="Tarea no Encontrada")
+    return tarea
+
+@app.get("/proyectos")
+def listar_proyectos(db: Session =Depends(get_db)):
+    return db.query(models.Proyecto).all()
+
+@app.get("/proyectos/{proyecto_id}")
+def obtener_proyecto(proyecto_id: int,db: Session = Depends(get_db)):
+    proyecto = db.query(models.Proyecto).filter(models.Proyecto.id == proyecto_id).first()
+    if proyecto is None:
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+    return proyecto
+
+
