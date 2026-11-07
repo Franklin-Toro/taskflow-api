@@ -142,6 +142,12 @@ def eliminar_proyecto(proyecto_id: int, db:Session = Depends(get_db)):
     proyecto = db.query(models.Proyecto).filter(models.Proyecto.id == proyecto_id).first()
     if proyecto is None:
         raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+    tarea = db.query(models.Tarea).filter(models.Tarea.proyecto_id == proyecto_id).first()
+    if tarea is not None:
+        raise HTTPException(
+            status_code =409,
+            detail="No se puede eliminar un Proyecto con tareas asociadas",
+        )
     db.delete(proyecto)
     db.commit()
 
