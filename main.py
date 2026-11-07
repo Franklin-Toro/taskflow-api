@@ -69,7 +69,7 @@ def crear_proyecto(proyecto: ProyectoCreate, db: Session= Depends(get_db)):
     db.commit()
     db.refresh(nuevo_proyecto)
     return nuevo_proyecto
-### CRUD PARA USUARIOS
+#LISTAR USUARIOS
 @app.get("/usuarios")
 def listar_usuarios(db: Session = Depends(get_db)):
     return db.query(models.Usuario).all()
@@ -78,9 +78,9 @@ def listar_usuarios(db: Session = Depends(get_db)):
 def obtener_usuario(usuario_id: int, db: Session = Depends(get_db)):
     usuario = db.query(models.Usuario).filter(models.Usuario.id == usuario_id).first()
     if usuario is None:
-        raise HTTPException(status_code=404, detail="Usuario no Encontrado")
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
     return usuario
-#### CRUD PARA TAREAS
+#LISTAR TAREAS
 @app.get("/tareas")
 def listar_tareas(db: Session = Depends(get_db)):
     return db.query(models.Tarea).all()
@@ -89,11 +89,11 @@ def listar_tareas(db: Session = Depends(get_db)):
 def obtener_tarea(tarea_id: int,db: Session = Depends(get_db)):
     tarea = db.query(models.Tarea).filter(models.Tarea.id == tarea_id).first()
     if tarea is None:
-        raise HTTPException(status_code=404, detail="Tarea no Encontrada")
+        raise HTTPException(status_code=404, detail="Tarea no encontrada")
     return tarea
-###CRUD PARA PROYECTOS 
+#LISTAR PROYECTOS 
 @app.get("/proyectos")
-def listar_proyectos(db: Session =Depends(get_db)):
+def listar_proyectos(db: Session = Depends(get_db)):
     return db.query(models.Proyecto).all()
 
 @app.get("/proyectos/{proyecto_id}")
@@ -114,12 +114,12 @@ def actualizar_proyecto(proyecto_id: int, datos:ProyectoCreate, db:Session = Dep
     db.commit()
     db.refresh(proyecto)
     return proyecto
-
+# ACTUALIZAMOS TAREAS
 @app.put("/tareas/{tarea_id}")
 def actualizar_tarea(tarea_id: int, datos:TareaCreate, db:Session = Depends(get_db)):
     tarea = db.query(models.Tarea).filter(models.Tarea.id == tarea_id).first()
     if  tarea is None:
-        raise HTTPException(status_code=404, detail="Tarea no encontrado")
+        raise HTTPException(status_code=404, detail="Tarea no encontrada")
     tarea.titulo = datos.titulo
     tarea.descripcion = datos.descripcion
     tarea.estado = datos.estado
@@ -128,7 +128,22 @@ def actualizar_tarea(tarea_id: int, datos:TareaCreate, db:Session = Depends(get_
     db.commit()
     db.refresh(tarea)
     return tarea
+# delete enpoint
+@app.delete("/tareas/{tarea_id}", status_code=204)
+def eliminar_tarea(tarea_id: int, db:Session = Depends(get_db)):
+    tarea = db.query(models.Tarea).filter(models.Tarea.id == tarea_id).first()
+    if tarea is None:
+        raise HTTPException(status_code=404, detail="Tarea no encontrada")
+    db.delete(tarea)
+    db.commit()
 
+@app.delete("/proyectos/{proyecto_id}", status_code=204)
+def eliminar_proyecto(proyecto_id: int, db:Session = Depends(get_db)):
+    proyecto = db.query(models.Proyecto).filter(models.Proyecto.id == proyecto_id).first()
+    if proyecto is None:
+        raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+    db.delete(proyecto)
+    db.commit()
 
 
 
