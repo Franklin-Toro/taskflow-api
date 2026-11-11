@@ -60,6 +60,9 @@ def crear_tarea(tarea: TareaCreate, db: Session= Depends(get_db)):
 
 @app.post("/proyectos")
 def crear_proyecto(proyecto: ProyectoCreate, db: Session= Depends(get_db)):
+    usuario = db.query(models.Usuario).filter(models.Usuario.id == proyecto.owner_id).first()
+    if usuario is None:
+        raise HTTPException(status_code=404, detail="Usuario dueño no existe!")
     nuevo_proyecto = models.Proyecto(
         nombre=proyecto.nombre,
         descripcion = proyecto.descripcion,
@@ -108,6 +111,9 @@ def actualizar_proyecto(proyecto_id: int, datos:ProyectoCreate, db:Session = Dep
     proyecto = db.query(models.Proyecto).filter(models.Proyecto.id == proyecto_id).first()
     if proyecto is None:
         raise HTTPException(status_code=404, detail="Proyecto no encontrado")
+    usuario = db.query(models.Usuario).filter(models.Usuario.id == datos.owner_id).first()
+    if usuario is None:
+        raise HTTPException(status_code=404, detail= "El usuario dueño no existe!")    
     proyecto.nombre = datos.nombre
     proyecto.descripcion = datos.descripcion
     proyecto.owner_id = datos.owner_id
@@ -144,12 +150,12 @@ def eliminar_proyecto(proyecto_id: int, db:Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Proyecto no encontrado")
     tarea = db.query(models.Tarea).filter(models.Tarea.proyecto_id == proyecto_id).first()
     if tarea is not None:
-        raise HTTPException(
-            status_code =409,
-            detail="No se puede eliminar un Proyecto con tareas asociadas",
-        )
+        raise HTTPException(status_code =409,detail="No se puede eliminar un Proyecto con tareas asociadas")
     db.delete(proyecto)
     db.commit()
+
+
+
 
 
 
