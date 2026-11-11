@@ -45,7 +45,13 @@ def crear_usuario(usuario: UsuarioCreate, db: Session = Depends(get_db)):
     return nuevo_usuario
 
 @app.post("/tareas")
-def crear_tarea(tarea: TareaCreate, db: Session= Depends(get_db)):
+def crear_tarea(tarea: TareaCreate, db: Session = Depends(get_db)):
+    proyecto = db.query(models.Proyecto).filter(models.Proyecto.id == tarea.proyecto_id).first()
+    if proyecto is None:
+        raise HTTPException(status_code=404, detail="El proyecto no existe")
+    usuario = db.query(models.Usuario).filter(models.Usuario.id == tarea.usuario_asignado_id).first()
+    if usuario is None:
+        raise HTTPException(status_code=404, detail="El usuario asignado no existe")
     nueva_tarea = models.Tarea(
         titulo=tarea.titulo,
         descripcion=tarea.descripcion,
