@@ -121,7 +121,7 @@ def actualizar_proyecto(proyecto_id: int, datos:ProyectoCreate, db:Session = Dep
     if usuario is None:
         raise HTTPException(status_code=404, detail= "El usuario dueño no existe!")    
     proyecto.nombre = datos.nombre
-    proyecto.descripcion = datos.descripcion
+    proyecto.descripcion = datos.descripcion8
     proyecto.owner_id = datos.owner_id
     db.commit()
     db.refresh(proyecto)
@@ -132,6 +132,12 @@ def actualizar_tarea(tarea_id: int, datos:TareaCreate, db:Session = Depends(get_
     tarea = db.query(models.Tarea).filter(models.Tarea.id == tarea_id).first()
     if  tarea is None:
         raise HTTPException(status_code=404, detail="Tarea no encontrada")
+    proyecto = db.query(models.Proyecto).filter(models.Proyecto.id == datos.proyecto_id).first()
+    if proyecto is None:
+        raise HTTPException(status_code=404, detail="El proyecto no existe")
+    usuario = db.query(models.Usuario).filter(models.Usuario.id == datos.usuario_asignado_id).first()
+    if usuario is None:
+        raise HTTPException(status_code=404, detail="El usuario asignado no existe")
     tarea.titulo = datos.titulo
     tarea.descripcion = datos.descripcion
     tarea.estado = datos.estado
