@@ -3,8 +3,10 @@ from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 import models
 from database import engine, SessionLocal
+from pwdlib import PasswordHash
 
 models.Base.metadata.create_all(bind=engine)
+hasher = PasswordHash.recommended()
 
 def get_db():
     db = SessionLocal()
@@ -36,7 +38,7 @@ def crear_usuario(usuario: UsuarioCreate, db: Session = Depends(get_db)):
     nuevo_usuario = models.Usuario(
         nombre=usuario.nombre,
         email=usuario.email,
-        password_hash=usuario.password,
+        password_hash=hasher.hash(usuario.password),
         rol_id=1
     )
     db.add(nuevo_usuario)
