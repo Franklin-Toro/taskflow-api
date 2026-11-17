@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 import models
@@ -19,6 +19,14 @@ class UsuarioCreate(BaseModel):
     email: str
     password: str
 
+class UsuarioResponse(BaseModel):
+    id: int
+    nombre: str
+    email: str
+    rol_id: int
+
+    model_config = ConfigDict(from_attributes=True)
+
 class TareaCreate(BaseModel):
     titulo: str
     descripcion: str
@@ -33,7 +41,7 @@ class ProyectoCreate(BaseModel):
 
 
 app = FastAPI()
-@app.post("/usuarios")
+@app.post("/usuarios", response_model=UsuarioResponse)
 def crear_usuario(usuario: UsuarioCreate, db: Session = Depends(get_db)):
     nuevo_usuario = models.Usuario(
         nombre=usuario.nombre,
@@ -81,11 +89,11 @@ def crear_proyecto(proyecto: ProyectoCreate, db: Session= Depends(get_db)):
     db.refresh(nuevo_proyecto)
     return nuevo_proyecto
 #LISTAR USUARIOS
-@app.get("/usuarios")
+@app.get("/usuarios", response_model=list[UsuarioResponse])
 def listar_usuarios(db: Session = Depends(get_db)):
     return db.query(models.Usuario).all()
 
-@app.get("/usuarios/{usuario_id}")
+@app.get("/usuarios/{usuario_id}",response_model=UsuarioResponse)
 def obtener_usuario(usuario_id: int, db: Session = Depends(get_db)):
     usuario = db.query(models.Usuario).filter(models.Usuario.id == usuario_id).first()
     if usuario is None:
@@ -123,7 +131,7 @@ def actualizar_proyecto(proyecto_id: int, datos:ProyectoCreate, db:Session = Dep
     if usuario is None:
         raise HTTPException(status_code=404, detail= "El usuario dueño no existe!")    
     proyecto.nombre = datos.nombre
-    proyecto.descripcion = datos.descripcion8
+    proyecto.descripcion = datos.descripcion
     proyecto.owner_id = datos.owner_id
     db.commit()
     db.refresh(proyecto)
