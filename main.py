@@ -43,6 +43,9 @@ class ProyectoCreate(BaseModel):
 app = FastAPI()
 @app.post("/usuarios", response_model=UsuarioResponse)
 def crear_usuario(usuario: UsuarioCreate, db: Session = Depends(get_db)):
+    existente= db.query(models.Usuario).filter(models.Usuario.email == usuario.email).first()
+    if existente is not None:
+        raise HTTPException(status_code=409, detail = "EL correo ya esta registrado")
     nuevo_usuario = models.Usuario(
         nombre=usuario.nombre,
         email=usuario.email,
