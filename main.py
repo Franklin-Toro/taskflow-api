@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jwt.exceptions import InvalidTokenError
-from pydantic import BaseModel, ConfigDict
+from schemas import UsuarioCreate, UsuarioResponse, TareaCreate, ProyectoCreate
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 import models
@@ -41,30 +41,6 @@ def obtener_usuario_actual(token: str = Depends(oauth2_scheme), db: Session = De
     if usuario is None:
         raise error_token
     return usuario
-class UsuarioCreate(BaseModel):
-    nombre: str
-    email: str
-    password: str
-
-class UsuarioResponse(BaseModel):
-    id: int
-    nombre: str
-    email: str
-    rol_id: int
-
-    model_config = ConfigDict(from_attributes=True)
-
-class TareaCreate(BaseModel):
-    titulo: str
-    descripcion: str
-    estado: str
-    proyecto_id: int 
-    usuario_asignado_id: int
-
-class ProyectoCreate(BaseModel):
-    nombre: str
-    descripcion: str
-    owner_id: int
 
 
 app = FastAPI()
