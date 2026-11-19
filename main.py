@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 import models
-from database import engine, SessionLocal
+from database import engine, get_db
 from pwdlib import PasswordHash
 
 models.Base.metadata.create_all(bind=engine)
@@ -22,12 +22,6 @@ def crear_token(datos: dict):
     a_codificar["exp"] = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     return jwt.encode(a_codificar, SECRET_KEY, algorithm= ALGORITHM)
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl = "login")
 def obtener_usuario_actual(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
