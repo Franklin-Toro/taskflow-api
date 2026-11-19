@@ -100,7 +100,7 @@ def crear_usuario(usuario: UsuarioCreate, db: Session = Depends(get_db)):
     return nuevo_usuario
 
 @app.post("/tareas")
-def crear_tarea(tarea: TareaCreate, db: Session = Depends(get_db)):
+def crear_tarea(tarea: TareaCreate, db: Session = Depends(get_db), usuario_actual: models.Usuario = Depends(obtener_usuario_actual)):
     proyecto = db.query(models.Proyecto).filter(models.Proyecto.id == tarea.proyecto_id).first()
     if proyecto is None:
         raise HTTPException(status_code=404, detail="El proyecto no existe")
@@ -120,7 +120,7 @@ def crear_tarea(tarea: TareaCreate, db: Session = Depends(get_db)):
     return nueva_tarea
 
 @app.post("/proyectos")
-def crear_proyecto(proyecto: ProyectoCreate, db: Session= Depends(get_db)):
+def crear_proyecto(proyecto: ProyectoCreate, db: Session= Depends(get_db), usuario_actual: models.Usuario = Depends(obtener_usuario_actual)):
     usuario = db.query(models.Usuario).filter(models.Usuario.id == proyecto.owner_id).first()
     if usuario is None:
         raise HTTPException(status_code=404, detail="Usuario dueño no existe!")
@@ -168,7 +168,7 @@ def obtener_proyecto(proyecto_id: int,db: Session = Depends(get_db)):
     return proyecto
 ## ACTUALIZAMOS PROYECTOS
 @app.put("/proyectos/{proyecto_id}")
-def actualizar_proyecto(proyecto_id: int, datos:ProyectoCreate, db:Session = Depends(get_db)):
+def actualizar_proyecto(proyecto_id: int, datos:ProyectoCreate, db:Session = Depends(get_db), usuario_actual: models.Usuario = Depends(obtener_usuario_actual)):
     proyecto = db.query(models.Proyecto).filter(models.Proyecto.id == proyecto_id).first()
     if proyecto is None:
         raise HTTPException(status_code=404, detail="Proyecto no encontrado")
@@ -183,7 +183,7 @@ def actualizar_proyecto(proyecto_id: int, datos:ProyectoCreate, db:Session = Dep
     return proyecto
 # ACTUALIZAMOS TAREAS
 @app.put("/tareas/{tarea_id}")
-def actualizar_tarea(tarea_id: int, datos:TareaCreate, db:Session = Depends(get_db)):
+def actualizar_tarea(tarea_id: int, datos:TareaCreate, db:Session = Depends(get_db), usuario_actual: models.Usuario = Depends(obtener_usuario_actual)):
     tarea = db.query(models.Tarea).filter(models.Tarea.id == tarea_id).first()
     if  tarea is None:
         raise HTTPException(status_code=404, detail="Tarea no encontrada")
@@ -212,7 +212,7 @@ def eliminar_tarea(tarea_id: int, db: Session = Depends(get_db), usuario_actual:
 
 
 @app.delete("/proyectos/{proyecto_id}", status_code=204)
-def eliminar_tarea(proyecto_id: int, db: Session = Depends(get_db), usuario_actual: models.Usuario = Depends(obtener_usuario_actual)):
+def eliminar_proyecto(proyecto_id: int, db: Session = Depends(get_db), usuario_actual: models.Usuario = Depends(obtener_usuario_actual)):
     proyecto = db.query(models.Proyecto).filter(models.Proyecto.id == proyecto_id).first()
     if proyecto is None:
         raise HTTPException(status_code=404, detail="Proyecto no encontrado")
