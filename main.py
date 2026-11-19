@@ -1,7 +1,8 @@
 import os 
 from datetime import datetime, timedelta, timezone
 import jwt
-from fastapi.security import OAuth2PasswordRequestForm
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from jwt.exceptions import InvalidTokenError
 from pydantic import BaseModel, ConfigDict
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -27,6 +28,25 @@ def get_db():
         yield db
     finally:
         db.close()
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl = "login")
+def obtener_usuario_actual(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    error_token = HTTPException(
+        status_code=401,
+        detail="Token inválido o expirado",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    except InvalidTokenError:
+        raise error_token
+    usuario_id = payload.get("sub")
+    if usuario_id is None:
+        raise error_token
+    usuario = db.query(models.Usuario).filter(models.Usuario.id == int(usuario_id)).first()
+    if usuario is None:
+        raise error_token
+    return usuario
 class UsuarioCreate(BaseModel):
     nombre: str
     email: str
@@ -183,15 +203,16 @@ def actualizar_tarea(tarea_id: int, datos:TareaCreate, db:Session = Depends(get_
     return tarea
 # delete enpoint
 @app.delete("/tareas/{tarea_id}", status_code=204)
-def eliminar_tarea(tarea_id: int, db:Session = Depends(get_db)):
+def eliminar_tarea(tarea_id: int, db: Session = Depends(get_db), usuario_actual: models.Usuario = Depends(obtener_usuario_actual)):
     tarea = db.query(models.Tarea).filter(models.Tarea.id == tarea_id).first()
     if tarea is None:
         raise HTTPException(status_code=404, detail="Tarea no encontrada")
     db.delete(tarea)
     db.commit()
 
+
 @app.delete("/proyectos/{proyecto_id}", status_code=204)
-def eliminar_proyecto(proyecto_id: int, db:Session = Depends(get_db)):
+def eliminar_tarea(proyecto_id: int, db: Session = Depends(get_db), usuario_actual: models.Usuario = Depends(obtener_usuario_actual)):
     proyecto = db.query(models.Proyecto).filter(models.Proyecto.id == proyecto_id).first()
     if proyecto is None:
         raise HTTPException(status_code=404, detail="Proyecto no encontrado")
@@ -200,6 +221,7 @@ def eliminar_proyecto(proyecto_id: int, db:Session = Depends(get_db)):
         raise HTTPException(status_code =409,detail="No se puede eliminar un Proyecto con tareas asociadas")
     db.delete(proyecto)
     db.commit()
+
 
 
 
