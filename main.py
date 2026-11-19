@@ -1,3 +1,7 @@
+import os 
+from datetime import datetime, timedelta, timezone
+import jwt
+from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, ConfigDict
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -7,6 +11,15 @@ from pwdlib import PasswordHash
 
 models.Base.metadata.create_all(bind=engine)
 hasher = PasswordHash.recommended()
+
+SECRET_KEY = os.getenv("SECRET_KEY")
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+
+def crear_token(datos: dict):
+    a_codificar = datos.copy()
+    a_codificar["exp"] = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    return jwt.encode(a_codificar, SECRET_KEY, algorithm= ALGORITHM)
 
 def get_db():
     db = SessionLocal()
@@ -41,6 +54,15 @@ class ProyectoCreate(BaseModel):
 
 
 app = FastAPI()
+
+@app.post("/login")
+def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    usuario = db.query(models.Usuario).filter(models.Usuario.email == form.username).first()
+    if usuario is None or not hasher.verify(form.password, usuario.password_hash):
+        raise HTTPException(status_code=401, detail="Credenciales incorrectas")
+    token = crear_token({"sub": str(usuario.id)})
+    return {"access_token": token, "token_type": "bearer"}
+
 @app.post("/usuarios", response_model=UsuarioResponse)
 def crear_usuario(usuario: UsuarioCreate, db: Session = Depends(get_db)):
     existente= db.query(models.Usuario).filter(models.Usuario.email == usuario.email).first()
