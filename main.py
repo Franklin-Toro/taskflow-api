@@ -1,47 +1,13 @@
-import os 
-from datetime import datetime, timedelta, timezone
-import jwt
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from jwt.exceptions import InvalidTokenError
-from schemas import UsuarioCreate, UsuarioResponse, TareaCreate, ProyectoCreate
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
+
 import models
 from database import engine, get_db
-from pwdlib import PasswordHash
+from schemas import UsuarioCreate, UsuarioResponse, TareaCreate, ProyectoCreate
+from security import hasher, crear_token, obtener_usuario_actual
 
 models.Base.metadata.create_all(bind=engine)
-hasher = PasswordHash.recommended()
-
-SECRET_KEY = os.getenv("SECRET_KEY")
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
-
-def crear_token(datos: dict):
-    a_codificar = datos.copy()
-    a_codificar["exp"] = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    return jwt.encode(a_codificar, SECRET_KEY, algorithm= ALGORITHM)
-
-
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl = "login")
-def obtener_usuario_actual(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
-    error_token = HTTPException(
-        status_code=401,
-        detail="Token inválido o expirado",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-    except InvalidTokenError:
-        raise error_token
-    usuario_id = payload.get("sub")
-    if usuario_id is None:
-        raise error_token
-    usuario = db.query(models.Usuario).filter(models.Usuario.id == int(usuario_id)).first()
-    if usuario is None:
-        raise error_token
-    return usuario
-
 
 app = FastAPI()
 
@@ -104,33 +70,37 @@ def crear_proyecto(proyecto: ProyectoCreate, db: Session= Depends(get_db), usuar
     db.refresh(nuevo_proyecto)
     return nuevo_proyecto
 #LISTAR USUARIOS
-@app.get("/usuarios", response_model=list[UsuarioResponse])
+@app.get("/usuarios", response_model=list[UsuarioResponse],dependencies= [Depends(obtener_usuario_actual)])
 def listar_usuarios(db: Session = Depends(get_db)):
     return db.query(models.Usuario).all()
 
-@app.get("/usuarios/{usuario_id}",response_model=UsuarioResponse)
+@app.get("/usuarios/me", response_model=UsuarioResponse)
+def leer_mi_usuario(usuario_actual:models.Usuario = Depends(obtener_usuario_actual)):
+    return usuario_actual
+
+@app.get("/usuarios/{usuario_id}",response_model=UsuarioResponse, dependencies=[Depends(obtener_usuario_actual)])
 def obtener_usuario(usuario_id: int, db: Session = Depends(get_db)):
     usuario = db.query(models.Usuario).filter(models.Usuario.id == usuario_id).first()
     if usuario is None:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     return usuario
 #LISTAR TAREAS
-@app.get("/tareas")
+@app.get("/tareas", dependencies=[Depends(obtener_usuario_actual)])
 def listar_tareas(db: Session = Depends(get_db)):
     return db.query(models.Tarea).all()
 
-@app.get("/tareas/{tarea_id}")
+@app.get("/tareas/{tarea_id}",dependencies=[Depends(obtener_usuario_actual)])
 def obtener_tarea(tarea_id: int,db: Session = Depends(get_db)):
     tarea = db.query(models.Tarea).filter(models.Tarea.id == tarea_id).first()
     if tarea is None:
         raise HTTPException(status_code=404, detail="Tarea no encontrada")
     return tarea
 #LISTAR PROYECTOS 
-@app.get("/proyectos")
+@app.get("/proyectos",dependencies=[Depends(obtener_usuario_actual)])
 def listar_proyectos(db: Session = Depends(get_db)):
     return db.query(models.Proyecto).all()
 
-@app.get("/proyectos/{proyecto_id}")
+@app.get("/proyectos/{proyecto_id}",dependencies=[Depends(obtener_usuario_actual)])
 def obtener_proyecto(proyecto_id: int,db: Session = Depends(get_db)):
     proyecto = db.query(models.Proyecto).filter(models.Proyecto.id == proyecto_id).first()
     if proyecto is None:
