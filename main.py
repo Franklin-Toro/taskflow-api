@@ -48,7 +48,7 @@ def crear_tarea(tarea: TareaCreate, db: Session = Depends(get_db), usuario_actua
         descripcion=tarea.descripcion,
         estado=tarea.estado,
         proyecto_id=tarea.proyecto_id,
-        usuario_asignado_id=tarea.usuario_asignado_id
+        usuario_asignado_id=tarea.usuario_asignado_id,
     )
     db.add(nueva_tarea)
     db.commit()
@@ -86,8 +86,21 @@ def obtener_usuario(usuario_id: int, db: Session = Depends(get_db)):
     return usuario
 #LISTAR TAREAS
 @app.get("/tareas", dependencies=[Depends(obtener_usuario_actual)])
-def listar_tareas(db: Session = Depends(get_db)):
-    return db.query(models.Tarea).all()
+def listar_tareas(
+    estado: str | None = None,
+    usuario_asignado_id: int | None = None,
+    proyecto_id: int | None = None,
+    db: Session = Depends(get_db),
+):
+    consulta = db.query(models.Tarea)
+    if estado is not None:
+        consulta = consulta.filter(models.Tarea.estado == estado)
+    if usuario_asignado_id is not None:
+        consulta = consulta.filter(models.Tarea.usuario_asignado_id == usuario_asignado_id )
+    if proyecto_id is not None:
+        consulta = consulta.filter(models.Tarea.proyecto_id == proyecto_id)
+    return consulta.all()
+
 
 @app.get("/tareas/{tarea_id}",dependencies=[Depends(obtener_usuario_actual)])
 def obtener_tarea(tarea_id: int,db: Session = Depends(get_db)):
