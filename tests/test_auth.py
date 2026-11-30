@@ -38,3 +38,19 @@ def test_correo_repetido(client):
 def test_tareas_sin_token(client):
         r = client.get("/tareas")
         assert r.status_code == 401
+    
+def test_flujo_completo_con_token(client):
+    usuario = registrar(client).json()
+    r = client.post("/login", data={
+        "username": "test@correo.com",
+        "password": "ClaveDePrueba123",
+    })
+    token = r.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    proyecto = client.post("/proyectos", json={
+        "nombre": "Proyecto de Prueba ",
+        "descripcion": "Demo",
+        "owner_id": usuario["id"],
+    }, headers=headers)
+    assert proyecto.status_code == 200
