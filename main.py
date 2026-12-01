@@ -1,15 +1,28 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 import models
-from database import engine, get_db
+from database import engine, get_db, SessionLocal
 from schemas import UsuarioCreate, UsuarioResponse, TareaCreate, ProyectoCreate
 from security import hasher, crear_token, obtener_usuario_actual
 
 models.Base.metadata.create_all(bind=engine)
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db = SessionLocal()
+    try:
+        if db.query(models.Rol).count() == 0:
+            db.add(models.Rol(nombre="Administrador"))
+            db.commit()
+    finally:
+        db.close()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 @app.post("/login")
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
