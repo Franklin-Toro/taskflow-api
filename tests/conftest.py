@@ -1,3 +1,8 @@
+import os
+
+# Tests must never touch a real database or depend on a local .env file.
+os.environ["DATABASE_URL"] = "sqlite://"
+os.environ["SECRET_KEY"] = "test-secret-key"
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
