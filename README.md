@@ -67,6 +67,7 @@ Interactive documentation is available at `http://localhost:8000/docs` (Swagger 
 | Method | Path | Token | Description |
 | --- | --- | --- | --- |
 | POST | `/login` | No | Log in with email and password (form data) and receive a JWT |
+| GET | `/health` | No | Health check |
 | POST | `/usuarios` | No | Register a user |
 | GET | `/usuarios` | Yes | List users |
 | GET | `/usuarios/me` | Yes | Get the authenticated user |
