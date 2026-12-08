@@ -2,6 +2,12 @@
 
 TaskFlow API is a REST API for managing projects and tasks. Users can register, log in to receive a JWT, organize tasks inside projects, and filter tasks by status, assigned user or project. It is a portfolio project built to practice backend development with FastAPI and PostgreSQL.
 
+## Live demo
+
+https://taskflow-api-twxd.onrender.com/docs
+
+Register a user with `POST /usuarios`, then click **Authorize** to log in. The demo runs on free tiers (Render and Neon), so the first request after a period of inactivity can take up to a minute while the service wakes up.
+
 ## Features
 
 - **JWT authentication:** endpoints are protected with JSON Web Tokens issued at login.
